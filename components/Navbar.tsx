@@ -23,9 +23,9 @@ export default function Navbar() {
           <Image
             src="/Kalasetu_NObg.png"
             alt="KalaSetu Co Logo"
-            width={180}
-            height={200}
-            style={{ objectFit: 'contain', maxHeight: '200px' }}
+            width={200}
+            height={100}
+            style={{ objectFit: 'contain', maxHeight: '100%' }}
             priority
           />
         </Link>

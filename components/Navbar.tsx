@@ -27,6 +27,7 @@ export default function Navbar() {
             height={100}
             style={{ objectFit: 'contain', maxHeight: '100%' }}
             priority
+            quality={80}
           />
         </Link>
       </div>

@@ -18,6 +18,7 @@ export default function Home() {
           fill
           className="hero-bg"
           priority
+          quality={85}
         />
         <div className="container" style={{ position: "relative", zIndex: 1 }}>
           <h1>

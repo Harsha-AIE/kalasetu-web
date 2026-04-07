@@ -59,11 +59,11 @@ export default async function MarketplaceDetailPage({ params }: { params: Promis
   return (
     <main>
       <Navbar />
-      <div className="container" style={{ padding: '8rem 2rem 6rem' }}>
-        <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '5rem', alignItems: 'start' }}>
+      <div className="container page-container">
+        <div className="responsive-grid product-layout">
           
           <div className="product-image-container">
-            <div style={{ position: 'relative', height: '700px', borderRadius: '4px', overflow: 'hidden', border: '1px solid #EAEAEA' }}>
+            <div className="hero-image-product">
               <Image src={product.image} alt={product.title} fill style={{ objectFit: 'cover' }} />
             </div>
             
@@ -73,7 +73,7 @@ export default async function MarketplaceDetailPage({ params }: { params: Promis
                   {product.description}
                </p>
                
-               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', background: '#FAFAFA', padding: '2.5rem', borderRadius: '20px' }}>
+               <div className="product-details-grid">
                   <div>
                     <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: '0.5rem' }}>Dimensions</span>
                     <span style={{ fontSize: '1.1rem', fontWeight: 600 }}>{product.dimensions}</span>
@@ -94,9 +94,9 @@ export default async function MarketplaceDetailPage({ params }: { params: Promis
             </section>
           </div>
 
-          <aside className="sticky-sidebar" style={{ position: 'sticky', top: '100px' }}>
+          <aside className="sticky-sidebar">
              <p style={{ color: 'var(--text-muted)', fontSize: '1rem', marginBottom: '0.5rem' }}>Mastercrafted by <span style={{ color: 'var(--primary-hover)', fontWeight: 700 }}>{product.artist}</span></p>
-             <h1 style={{ fontSize: '3rem', marginBottom: '1.5rem', lineHeight: 1.1, fontFamily: 'var(--font-playfair)' }}>{product.title}</h1>
+             <h1 style={{ marginBottom: '1.5rem', lineHeight: 1.1, fontFamily: 'var(--font-playfair)' }}>{product.title}</h1>
              
              <div style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '2.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                {product.price}

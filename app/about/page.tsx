@@ -7,7 +7,7 @@ export default function AboutPage() {
   return (
     <main>
       <Navbar />
-      <header className="container" style={{ padding: '6rem 0 3rem' }}>
+      <header className="container page-header">
         <h1 style={{ fontSize: '3.5rem', marginBottom: '1.5rem', fontFamily: 'var(--font-playfair)' }}>Our Story</h1>
         <p style={{ fontSize: '1.5rem', color: 'var(--text-muted)', maxWidth: '800px', lineHeight: 1.6 }}>
           KalaSetu Co is more than just a marketplace. It's a digital bridge connecting India's historic past with its vibrant future.
@@ -15,7 +15,7 @@ export default function AboutPage() {
       </header>
 
       <section className="container" style={{ marginBottom: '6rem' }}>
-        <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '4rem', alignItems: 'center' }}>
+        <div className="responsive-grid two-column" style={{ alignItems: 'center' }}>
           <div>
             <h2 style={{ fontSize: '2.5rem', marginBottom: '1.5rem', fontFamily: 'var(--font-playfair)' }}>Mission & Vision</h2>
             <p style={{ fontSize: '1.1rem', color: 'var(--text-muted)', lineHeight: 1.8, marginBottom: '2rem' }}>

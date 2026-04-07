@@ -29,16 +29,16 @@ export default function LoginPage() {
     <main style={{ background: '#FAFAFA', minHeight: '100vh' }}>
       <Navbar />
       
-      <div className="container" style={{ padding: '6rem 0 8rem' }}>
-        <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-          <h1 style={{ fontSize: '3rem', marginBottom: '1rem', fontFamily: 'var(--font-playfair)' }}>KalaSetu Console</h1>
+      <div className="container page-container">
+        <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
+          <h1 className="login-h1" style={{ marginBottom: '1rem', fontFamily: 'var(--font-playfair)' }}>KalaSetu Console</h1>
           <p style={{ fontSize: '1.1rem', color: 'var(--text-muted)' }}>Secure access for Founders, Staff, and Partners</p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '3rem', maxWidth: '1200px', margin: '0 auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '3rem', maxWidth: '1200px', margin: '0 auto' }}>
           
           {/* SECTION 1: SUPER ADMINS (Founders) */}
-          <section style={{ background: 'white', padding: '2.5rem', borderRadius: '24px', border: '1px solid #EAEAEA', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
+          <section className="admin-section-card" style={{ background: 'white', border: '1px solid #EAEAEA', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '2rem' }}>
               <div style={{ background: '#FFF9E6', padding: '10px', borderRadius: '12px' }}>
                 <ShieldCheck color="var(--primary-hover)" size={24} />
@@ -84,12 +84,12 @@ export default function LoginPage() {
           <section style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             
             {/* SUPPORT TEAM */}
-            <div style={{ background: 'white', padding: '2rem', borderRadius: '24px', border: '1px solid #EAEAEA' }}>
+            <div className="admin-section-card" style={{ background: 'white', border: '1px solid #EAEAEA' }}>
                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
                 <LifeBuoy color="#3B82F6" size={20} />
                 <h3 style={{ fontSize: '1.2rem', margin: 0 }}>Support Desk</h3>
               </div>
-              <div style={{ gridTemplateColumns: '1fr 1fr', display: 'grid', gap: '0.75rem' }}>
+              <div className="support-grid">
                 {[1, 2, 3, 4].map(id => (
                   <button 
                     key={id}
@@ -112,12 +112,12 @@ export default function LoginPage() {
             </div>
 
             {/* MARKETING TEAM */}
-            <div style={{ background: 'white', padding: '2rem', borderRadius: '24px', border: '1px solid #EAEAEA' }}>
+            <div className="admin-section-card" style={{ background: 'white', border: '1px solid #EAEAEA' }}>
                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
                 <TrendingUp color="#10B981" size={20} />
                 <h3 style={{ fontSize: '1.2rem', margin: 0 }}>Marketing & Sales</h3>
               </div>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <div className="marketing-flex">
                 <button 
                   onClick={() => handleQuickLogin("marketing")}
                   style={{
@@ -158,7 +158,7 @@ export default function LoginPage() {
             </div>
 
              {/* EMPLOYEES / APPROVALS */}
-             <div style={{ background: 'white', padding: '2rem', borderRadius: '24px', border: '1px solid #EAEAEA' }}>
+             <div className="admin-section-card" style={{ background: 'white', border: '1px solid #EAEAEA' }}>
                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
                 <Users color="#8B5CF6" size={20} />
                 <h3 style={{ fontSize: '1.2rem', margin: 0 }}>Employee Portal</h3>
@@ -223,6 +223,17 @@ export default function LoginPage() {
           transform: translateY(-2px);
           box-shadow: 0 4px 12px rgba(251, 191, 36, 0.2);
           background: #FFFCEB;
+        }
+        .support-grid { grid-template-columns: 1fr 1fr; display: grid; gap: 0.75rem; }
+        .marketing-flex { display: flex; gap: 0.75rem; }
+        .login-h1 { font-size: 3rem; }
+        .admin-section-card { padding: 2.5rem; border-radius: 24px; }
+        
+        @media (max-width: 600px) {
+          .support-grid { grid-template-columns: 1fr !important; }
+          .marketing-flex { flex-direction: column !important; }
+          .login-h1 { font-size: 2.25rem !important; }
+          .admin-section-card { padding: 1.5rem !important; border-radius: 16px !important; }
         }
       `}</style>
     </main>

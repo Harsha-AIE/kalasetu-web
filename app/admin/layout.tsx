@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import Image from "next/image";
 
 function AdminSidebarContent() {
   const searchParams = useSearchParams();
@@ -32,16 +33,16 @@ function AdminSidebarContent() {
 
   return (
     <aside className="admin-sidebar">
-      <div className="admin-brand">
-        <div className="brand-icon" style={{ width: 24, height: 24, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3 }}>
-          <div style={{ background: 'var(--primary)', borderRadius: 3 }}></div>
-          <div style={{ background: 'var(--primary)', borderRadius: 3 }}></div>
-          <div style={{ background: 'var(--primary)', borderRadius: 3 }}></div>
-          <div style={{ border: '2px solid var(--primary)', borderRadius: 3 }}></div>
-        </div>
+      <div className="admin-brand" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'flex-start' }}>
+        <Image 
+          src="/Kalasetu_NObg.png" 
+          alt="KalaSetu Logo" 
+          width={140} 
+          height={60} 
+          style={{ objectFit: 'contain' }} 
+        />
         <div>
-          KalaSetu Co
-          <span style={{ display: 'block', fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1 }}>
+          <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 700 }}>
             {role.toUpperCase()} Console
           </span>
         </div>

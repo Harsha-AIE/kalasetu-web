@@ -55,11 +55,11 @@ export default async function ArtistDetailPage({ params }: { params: Promise<{ i
   return (
     <main>
       <Navbar />
-      <div className="container" style={{ padding: '8rem 2rem 6rem' }}>
-        <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4rem', alignItems: 'start' }}>
+      <div className="container page-container">
+        <div className="responsive-grid two-column">
           
-          <div className="sticky-sidebar" style={{ position: 'sticky', top: '100px' }}>
-            <div style={{ position: 'relative', height: '600px', borderRadius: '32px', overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.1)' }}>
+          <div className="sticky-sidebar">
+            <div className="hero-image-tall">
               <Image src={artist.image} alt={artist.name} fill style={{ objectFit: 'cover' }} />
             </div>
           </div>
@@ -75,7 +75,7 @@ export default async function ArtistDetailPage({ params }: { params: Promise<{ i
                 </div>
              </div>
 
-             <h1 style={{ fontSize: '4rem', marginBottom: '1rem', fontFamily: 'var(--font-playfair)' }}>{artist.name}</h1>
+             <h1 style={{ marginBottom: '1rem', fontFamily: 'var(--font-playfair)' }}>{artist.name}</h1>
              
              <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', color: 'var(--text-muted)', marginBottom: '3rem', fontSize: '1.1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -112,9 +112,9 @@ export default async function ArtistDetailPage({ params }: { params: Promise<{ i
                 </div>
              </section>
 
-             <div style={{ display: 'flex', gap: '1.5rem', marginTop: '4rem' }}>
-                <button className="btn-primary" style={{ padding: '1.25rem 3rem', fontSize: '1.1rem' }}>Commission a Work</button>
-                <button className="btn-secondary" style={{ padding: '1.25rem 3rem', fontSize: '1.1rem' }}>View Collection</button>
+             <div className="action-buttons-row">
+                <button className="btn-primary">Commission a Work</button>
+                <button className="btn-secondary">View Collection</button>
              </div>
           </div>
 

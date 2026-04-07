@@ -314,6 +314,77 @@ a {
 }
 
 /* RESPONSIVENESS */
+.responsive-grid {
+  display: grid;
+  align-items: start;
+}
+
+.responsive-grid.two-column {
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+}
+
+.responsive-grid.product-layout {
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 5rem;
+}
+
+.page-header {
+  padding: 6rem 0 3rem;
+}
+
+.page-container {
+  padding: 8rem 2rem 6rem;
+}
+
+.hero-image-tall {
+  position: relative;
+  height: 600px;
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+}
+
+.hero-image-product {
+  position: relative;
+  height: 700px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid #EAEAEA;
+}
+
+.sticky-sidebar {
+  position: sticky;
+  top: 100px;
+}
+
+.action-buttons-row {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 4rem;
+}
+
+.action-buttons-row button {
+  padding: 1.25rem 3rem;
+  font-size: 1.1rem;
+}
+
+.product-details-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  background: #FAFAFA;
+  padding: 2.5rem;
+  border-radius: 20px;
+}
+
+@media (max-width: 900px) {
+  .responsive-grid.two-column,
+  .responsive-grid.product-layout {
+    gap: 3rem;
+  }
+}
+
 @media (max-width: 768px) {
   .hero h1 { font-size: 2.5rem; }
   .nav-links { display: none; }
@@ -321,4 +392,62 @@ a {
   .waitlist-form input { background: white; border: 1px solid #ddd; }
   .footer-content { flex-direction: column; text-align: center; align-items: center; }
   .brand { justify-content: center; }
+  
+  .container { padding: 0 1.25rem; }
+  
+  .responsive-grid.two-column,
+  .responsive-grid.product-layout {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  
+  .page-header {
+    padding: 6rem 0 2rem;
+  }
+  
+  .page-header h1 {
+    font-size: 2.5rem !important;
+  }
+
+  .page-container {
+    padding: 6rem 1.25rem 4rem !important;
+  }
+  
+  .hero-image-tall, .hero-image-product {
+    height: 350px !important;
+  }
+  
+  .sticky-sidebar {
+    position: static !important;
+  }
+  
+  .action-buttons-row {
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  
+  .action-buttons-row button {
+    width: 100%;
+  }
+
+  .product-details-grid {
+    grid-template-columns: 1fr;
+    padding: 1.5rem;
+  }
+  
+  h1[style*="font-size: 4rem"], 
+  h1[style*="fontSize: '4rem'"] {
+    font-size: 2.5rem !important;
+  }
+
+  h1[style*="font-size: 3rem"], 
+  h1[style*="fontSize: '3rem'"] {
+    font-size: 2.25rem !important;
+  }
+  
+  .founders-grid {
+    grid-template-columns: 1fr !important;
+  }
 }
+

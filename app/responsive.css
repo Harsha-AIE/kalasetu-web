@@ -17,20 +17,66 @@
     padding: 1rem;
     border-right: none;
     border-bottom: 1px solid #EAEAEA;
-    flex-direction: row;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+    position: relative;
+    z-index: 10;
+  }
+
+  .admin-brand {
+    margin-bottom: 1rem !important;
+    padding: 0 !important;
+  }
+
+  .admin-nav {
+    flex-direction: row !important;
+    width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.5rem;
+  }
+
+  .admin-nav-item {
     white-space: nowrap;
+    padding: 0.5rem 1rem !important;
   }
   
+  .admin-logout {
+    display: none;
+  }
+
   .admin-main {
-    padding: 1.5rem 1rem;
+    padding: 1rem;
+    width: 100%;
+    overflow-x: hidden;
   }
   
   .admin-header {
     flex-direction: column;
     gap: 1rem;
+  }
+
+  .admin-header-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .admin-search {
+    width: 100%;
+    margin-bottom: 0.5rem;
+  }
+
+  .admin-search input {
+    width: 100% !important;
+  }
+
+  .admin-table-card {
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 600px;
   }
 
   /* Shared Responsive Grid Class */
@@ -63,9 +109,17 @@
     text-align: center;
     align-items: center;
   }
+  .featured-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
 }
 
 @media (max-width: 480px) {
+  .featured-grid {
+    grid-template-columns: 1fr;
+  }
+
   .hero h1 {
     font-size: 2rem !important;
   }

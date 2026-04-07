@@ -15,7 +15,7 @@ export default function ArtistsPage() {
   return (
     <main>
       <Navbar />
-      <header className="page-header container" style={{ padding: '6rem 0 3rem' }}>
+      <header className="page-header container">
         <h1 style={{ fontSize: '3.5rem', marginBottom: '1rem', fontFamily: 'var(--font-playfair)' }}>Our Artists</h1>
         <p style={{ fontSize: '1.25rem', color: 'var(--text-muted)', maxWidth: '700px' }}>
           Meet the master artisans who keep India's rich cultural heritage alive through their extraordinary craftsmanship.

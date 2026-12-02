@@ -1,100 +1,73 @@
-import { Download, Banknote, Tag, ShoppingBag, Plus, Lock } from "lucide-react";
-import Image from "next/image";
+"use client";
 
-export default function SalesDashboard() {
+import { Banknote, ShoppingBag, Percent, Truck, Receipt } from "lucide-react";
+import { adminApi, type SalesReport, type SeriesPoint } from "../../../lib/adminApi";
+import { PageHeader, Card, StatCard, Spinner, ErrorBanner, EmptyState, formatINR, formatDate, useAsync } from "../../../components/admin/ui";
+
+function BarChart({ points }: { points: SeriesPoint[] }) {
+  const max = Math.max(1, ...points.map((p) => Math.max(p.value, p.secondary ?? 0)));
+  return (
+    <div className="bars" style={{ height: 200 }}>
+      {points.map((p) => (
+        <div className="bar-col" key={p.label} title={`${p.label}: ${p.value}`}>
+          <div className="bar" style={{ height: `${Math.max(4, (p.value / max) * 100)}%` }} />
+          <div className="bar-label">{p.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function SalesPage() {
+  const { data, loading, error, reload } = useAsync<SalesReport>(() => adminApi.salesReport(), []);
+
   return (
     <>
-      <header className="admin-header">
-        <div className="admin-header-title">
-          <h1>Sales Dashboard</h1>
-          <p>Real-time overview of KalaSetu Co's commercial performance.</p>
-        </div>
-        <div className="admin-header-actions">
-          <button className="btn-primary"><Download size={16} /> Download Detailed Report</button>
-        </div>
-      </header>
+      <PageHeader
+        title="Sales Analytics"
+        subtitle="Commercial performance straight from the orders collection."
+        actions={
+          <button className="btn-secondary" onClick={reload}>
+            Refresh
+          </button>
+        }
+      />
 
-      <div className="admin-stats-grid">
-        <div className="stat-card">
-          <div className="stat-info">
-            <h3>Total Revenue</h3>
-            <div className="value">₹1.2 Cr</div>
-            <div className="trend positive">↑ 12% vs LY</div>
-          </div>
-          <div className="stat-icon" style={{ background: '#FFFBEB', color: '#D97706' }}><Banknote size={24} /></div>
-        </div>
-        
-        <div className="stat-card">
-          <div className="stat-info">
-            <h3>Total Pieces Sold</h3>
-            <div className="value">842</div>
-            <div className="trend positive">↑ 5% vs LY</div>
-          </div>
-          <div className="stat-icon" style={{ background: '#F0FDF4', color: '#16A34A' }}><Tag size={24} /></div>
-        </div>
+      {error ? <ErrorBanner message={error} onRetry={reload} /> : null}
+      {loading ? <Spinner /> : null}
 
-        <div className="stat-card">
-          <div className="stat-info">
-            <h3>Average Order Value</h3>
-            <div className="value">₹14,250</div>
-            <div className="trend positive">↑ 8% vs LY</div>
+      {data ? (
+        <>
+          <div className="admin-stats-grid">
+            <StatCard label="Gross sales" value={formatINR(data.gross)} hint={`${data.orders} orders`} icon={<Banknote size={22} />} tone="forest" />
+            <StatCard label="Commission" value={formatINR(data.commission)} icon={<Percent size={22} />} tone="maroon" />
+            <StatCard label="GST collected" value={formatINR(data.gstCollected)} icon={<Receipt size={22} />} tone="gold" />
+            <StatCard label="Shipping collected" value={formatINR(data.shippingCollected)} icon={<Truck size={22} />} tone="sky" />
+            <StatCard label="Average order" value={formatINR(data.averageOrder)} icon={<ShoppingBag size={22} />} tone="terracotta" />
           </div>
-          <div className="stat-icon" style={{ background: '#EFF6FF', color: '#2563EB' }}><ShoppingBag size={24} /></div>
-        </div>
-      </div>
 
-      <div className="admin-content-card">
-        <div className="admin-card-header">
-          <div>
-            <h2 style={{ fontFamily: 'var(--font-inter)', fontWeight: 700, fontSize: '1.1rem', marginBottom: '0.25rem' }}>Monthly Sales Trends</h2>
-            <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><span style={{ color: 'var(--primary)' }}>●</span> CURRENT YEAR</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><span style={{ color: '#10B981' }}>●</span> PREVIOUS YEAR</span>
-            </div>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total YTD Revenue</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>₹1,20,45,000</div>
-          </div>
-        </div>
-        
-        <div style={{ height: 250, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed #EAEAEA', borderRadius: 8, background: '#FAFAFA', color: '#ccc' }}>
-          <p>Chart Widget Placeholder</p>
-        </div>
-      </div>
+          <Card title={`Daily sales (${formatDate(data.fromDate)} → ${formatDate(data.toDate)})`}>
+            {data.daily.length === 0 ? <EmptyState message="No sales in this period." /> : <BarChart points={data.daily} />}
+          </Card>
 
-      <div className="admin-table-card">
-        <div className="admin-table-header">
-          <h2>Top Performing Artists</h2>
-          <button className="btn-primary" style={{ padding: '0.4rem 1rem' }}><Plus size={16} /> New Entry</button>
-        </div>
-        
-        <table>
-          <thead>
-            <tr>
-              <th>Artist Name</th>
-              <th>Art Form</th>
-              <th>Pieces Sold</th>
-              <th>Revenue Generated</th>
-              <th>Trend</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <div className="avatar-cell">
-                  <Image src="/avatar_female_1775553718955.png" alt="Artist" width={32} height={32} className="small-avatar" />
-                  <span style={{ fontWeight: 500 }}>Meera Bai</span>
-                </div>
-              </td>
-              <td style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Madhubani Painting</td>
-              <td style={{ fontWeight: 600 }}>142</td>
-              <td style={{ fontWeight: 600 }}>₹24,50,000</td>
-              <td style={{ color: '#10B981' }}>↑</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+          <Card title="Revenue by art form">
+            {data.byArtForm.length === 0 ? (
+              <EmptyState message="No sales to break down." />
+            ) : (
+              <div className="kv">
+                {data.byArtForm.map((s) => (
+                  <div key={s.label} style={{ display: "contents" }}>
+                    <dt>{s.label}</dt>
+                    <dd style={{ fontWeight: 700, color: "var(--kk-maroon)" }}>{formatINR(s.value)}</dd>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </>
+      ) : null}
+
+      {!loading && !data && !error ? <EmptyState message="No sales data." /> : null}
     </>
   );
 }

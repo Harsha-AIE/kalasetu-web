@@ -1,71 +1,244 @@
-import { Search, Plus } from "lucide-react";
+"use client";
 
-export default function SupportCenter() {
-  const tickets = [
-    { id: "#TK-1082", initial: "AS", name: "Arjun Singh", category: "Damage", priority: "High", priorityClass: "priority-high", status: "Open", statusClass: "status-open" },
-    { id: "#TK-1081", initial: "PS", name: "Priya Sharma", category: "Payment", priority: "Normal", priorityClass: "priority-normal", status: "In Progress", statusClass: "status-progress" },
-    { id: "#TK-1080", initial: "VS", name: "Vikram Seth", category: "Shipping", priority: "Normal", priorityClass: "priority-normal", status: "Resolved", statusClass: "status-resolved" },
-    { id: "#TK-1079", initial: "AR", name: "Ananya Rao", category: "Authentication", priority: "High", priorityClass: "priority-high", status: "Open", statusClass: "status-open" }
-  ];
+import { useEffect, useState } from "react";
+import { Send, MessageSquare, RefreshCw } from "lucide-react";
+import {
+  adminApi,
+  type SupportTicket,
+  type TicketList,
+  type Admin,
+} from "../../../lib/adminApi";
+import {
+  PageHeader,
+  Card,
+  Spinner,
+  ErrorBanner,
+  EmptyState,
+  StatusBadge,
+  formatDateTime,
+} from "../../../components/admin/ui";
+
+const PRIORITY_LABEL: Record<string, string> = { urgent: "Urgent", normal: "Normal", low: "Low" };
+const PRIORITY_CLASS: Record<string, string> = { urgent: "priority-high", normal: "priority-normal", low: "priority-low" };
+
+export default function SupportPage() {
+  const [tick, setTick] = useState(0);
+  const [list, setList] = useState<TicketList | null>(null);
+  const [filter, setFilter] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [open, setOpen] = useState<SupportTicket | null>(null);
+  const [openLoading, setOpenLoading] = useState(false);
+  const [reply, setReply] = useState("");
+  const [assignees, setAssignees] = useState<Admin[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const loadList = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const l = await adminApi.tickets({ status: filter || undefined, page: 1, pageSize: 100 });
+      setList(l);
+      const a = await adminApi.assignableAdmins();
+      setAssignees(a);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load tickets");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadList();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, filter]);
+
+  const openTicket = async (idOrCode: string) => {
+    setOpenLoading(true);
+    setError(null);
+    try {
+      setOpen(await adminApi.ticket(idOrCode));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not open the ticket");
+    } finally {
+      setOpenLoading(false);
+    }
+  };
+
+  const act = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      await loadList();
+      if (open) setOpen(await adminApi.ticket(open.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Action failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const chips: { key: string; label: string; count: number }[] = list
+    ? [
+        { key: "", label: "All open", count: list.counts.open },
+        { key: "urgent", label: "Urgent", count: list.counts.urgent },
+        { key: "damage", label: "Damage", count: list.counts.damage },
+        { key: "pickup_delay", label: "Pickup delay", count: list.counts.pickup_delay },
+        { key: "payout", label: "Payout", count: list.counts.payout },
+      ]
+    : [];
 
   return (
     <>
-      <header className="admin-header">
-        <div className="admin-header-title">
-          <h1>Support Center</h1>
-          <p>Manage and resolve customer and artist inquiries with premium care.</p>
-        </div>
-        <div className="admin-header-actions">
-          <button className="btn-primary"><Plus size={16} /> Create Ticket</button>
-        </div>
-      </header>
+      <PageHeader
+        title="Support Center"
+        subtitle="Buyer and artist tickets, answered as KalaSetu support."
+        actions={
+          <button className="btn-secondary" onClick={() => setTick((t) => t + 1)}>
+            <RefreshCw size={16} /> Refresh
+          </button>
+        }
+      />
 
-      <div className="admin-filter-bar" style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', background: 'white', padding: '1rem', borderRadius: '12px', border: '1px solid #EAEAEA' }}>
-        <div className="admin-search" style={{ flex: 1 }}>
-          <Search size={16} className="admin-search-icon" />
-          <input type="text" placeholder="Search by Ticket ID, Customer or Issue..." style={{ width: '100%', background: '#FAFAFA' }} />
-        </div>
-        <select style={{ padding: '0.6rem 1rem', border: '1px solid #EAEAEA', borderRadius: '8px', background: '#FAFAFA', outline: 'none' }}>
-          <option>All Tickets</option>
-        </select>
-        <select style={{ padding: '0.6rem 1rem', border: '1px solid #EAEAEA', borderRadius: '8px', background: '#FAFAFA', outline: 'none' }}>
-          <option>Priority: All</option>
-        </select>
+      {error ? <ErrorBanner message={error} onRetry={() => setTick((t) => t + 1)} /> : null}
+
+      <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
+        {chips.map((c) => (
+          <button
+            key={c.key || "all"}
+            className={filter === c.key ? "btn-primary" : "btn-secondary"}
+            style={{ padding: "0.4rem 0.9rem", fontSize: "0.85rem" }}
+            onClick={() => setFilter(c.key)}
+          >
+            {c.label} ({c.count})
+          </button>
+        ))}
       </div>
 
-      <div className="admin-table-card">
-        <div className="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>Ticket ID</th>
-                <th>Customer/Artist Name</th>
-                <th>Issue Category</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tickets.map((t, i) => (
-                <tr key={i}>
-                  <td style={{ color: 'var(--primary)', fontWeight: 600 }}>{t.id}</td>
-                  <td>
-                    <div className="avatar-cell">
-                      <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#FFFBEB', color: 'var(--primary-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: '0.8rem' }}>{t.initial}</div>
-                      <span style={{ fontWeight: 600 }}>{t.name}</span>
-                    </div>
-                  </td>
-                  <td><span style={{ padding: '0.2rem 0.6rem', border: '1px solid #EAEAEA', borderRadius: 4, fontSize: '0.8rem', background: '#FAFAFA' }}>{t.category}</span></td>
-                  <td><span className={`priority-badge ${t.priorityClass}`}>{t.priority}</span></td>
-                  <td><span className={`status-badge ${t.statusClass}`}>{t.status}</span></td>
-                  <td><button className="btn-primary" style={{ padding: '0.4rem 1rem', fontSize: '0.8rem' }}>View & Respond</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <div style={{ display: "grid", gridTemplateColumns: open ? "1fr 1fr" : "1fr", gap: "1.25rem", alignItems: "start" }}>
+        <Card title="Tickets">
+          {loading ? <Spinner /> : null}
+          {!loading && list && list.items.length === 0 ? <EmptyState message="No tickets in this view." /> : null}
+          {list && list.items.length > 0 ? (
+            <div className="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ticket</th>
+                    <th>Requester</th>
+                    <th>Category</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.items.map((t) => (
+                    <tr key={t.id} onClick={() => openTicket(t.id)} style={{ cursor: "pointer" }}>
+                      <td style={{ color: "var(--kk-terracotta-deep)", fontWeight: 700 }}>{t.code}</td>
+                      <td style={{ fontWeight: 600 }}>{t.requesterName}</td>
+                      <td style={{ color: "var(--kk-muted)", fontSize: "0.85rem" }}>{t.category.replace(/_/g, " ")}</td>
+                      <td><span className={`priority-badge ${PRIORITY_CLASS[t.priority] ?? "priority-normal"}`}>{PRIORITY_LABEL[t.priority] ?? t.priority}</span></td>
+                      <td><StatusBadge status={t.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </Card>
+
+        {open ? (
+          <Card title={`${open.code} · ${open.subject}`}>
+            {openLoading ? <Spinner /> : <TicketDetail ticket={open} assignees={assignees} busy={busy} reply={reply} setReply={setReply} onReply={(internal) => act(() => adminApi.replyTicket(open.id, reply, internal).then(() => setReply("")))} onStatus={(status) => act(() => adminApi.updateTicket(open.id, { status }))} onAssign={(id) => act(() => adminApi.updateTicket(open.id, { assignedToId: id }))} />}
+          </Card>
+        ) : null}
       </div>
     </>
+  );
+}
+
+function TicketDetail({
+  ticket,
+  assignees,
+  busy,
+  reply,
+  setReply,
+  onReply,
+  onStatus,
+  onAssign,
+}: {
+  ticket: SupportTicket;
+  assignees: Admin[];
+  busy: boolean;
+  reply: string;
+  setReply: (v: string) => void;
+  onReply: (internal: boolean) => void;
+  onStatus: (status: string) => void;
+  onAssign: (id: string) => void;
+}) {
+  const messages = [...(ticket.messages || [])].sort((a, b) => (a.at < b.at ? -1 : 1));
+  return (
+    <div style={{ display: "grid", gap: "1rem" }}>
+      <div className="kv">
+        <dt>Requester</dt>
+        <dd>{ticket.requesterName} ({ticket.requesterType})</dd>
+        <dt>Category</dt>
+        <dd>{ticket.category.replace(/_/g, " ")}</dd>
+        {ticket.orderCode ? (<><dt>Order</dt><dd>{ticket.orderCode}</dd></>) : null}
+        <dt>Opened</dt>
+        <dd>{formatDateTime(ticket.createdAt)}</dd>
+      </div>
+
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <select defaultValue={ticket.status} onChange={(e) => onStatus(e.target.value)} style={{ padding: "0.45rem", borderRadius: 8, border: "1px solid var(--kk-line)" }}>
+          <option value="open">Open</option>
+          <option value="replied">Replied</option>
+          <option value="resolved">Resolved</option>
+          <option value="closed">Closed</option>
+        </select>
+        <select defaultValue={ticket.assignedToId ?? ""} onChange={(e) => onAssign(e.target.value)} style={{ padding: "0.45rem", borderRadius: 8, border: "1px solid var(--kk-line)" }}>
+          <option value="">Unassigned</option>
+          {assignees.map((a) => (
+            <option key={a.id} value={a.id}>{a.name}</option>
+          ))}
+        </select>
+      </div>
+
+      <div style={{ display: "grid", gap: 10 }}>
+        {messages.length === 0 ? <EmptyState message="No messages yet." /> : null}
+        {messages.map((m) => (
+          <div
+            key={m.id}
+            style={{
+              padding: "0.7rem 0.9rem",
+              borderRadius: 12,
+              background: m.internal ? "var(--kk-amber-tint)" : m.authorType === "support" ? "var(--kk-forest-tint)" : "var(--kk-cream-deep)",
+              fontSize: "0.9rem",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 4 }}>
+              <b style={{ color: "var(--kk-maroon)" }}>{m.authorName}</b>
+              <span style={{ color: "var(--kk-muted)", fontSize: "0.75rem" }}>{formatDateTime(m.at)}{m.internal ? " · internal" : ""}</span>
+            </div>
+            <div style={{ whiteSpace: "pre-wrap" }}>{m.body}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="field">
+        <label>Reply as KalaSetu support</label>
+        <textarea rows={3} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Write a reply…" />
+      </div>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button className="btn-primary" disabled={busy || !reply.trim()} onClick={() => onReply(false)}>
+          <Send size={15} /> Send reply
+        </button>
+        <button className="btn-secondary" disabled={busy || !reply.trim()} onClick={() => onReply(true)}>
+          <MessageSquare size={15} /> Add internal note
+        </button>
+      </div>
+    </div>
   );
 }

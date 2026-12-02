@@ -1,31 +1,90 @@
-import { Plus, ShieldAlert, Key, LockKeyhole } from "lucide-react";
-import Image from "next/image";
+"use client";
 
-export default function RolesPermissions() {
-  const users = [
-    { name: "Varun Karthik", email: "varun@kalasetu.com", role: "Super Admin", img: "/avatar_male_1775553735186.png" },
-    { name: "Sudeep Raaj", email: "sudeep@kalasetu.com", role: "Super Admin", img: "/avatar_male_1775553735186.png" },
-    { name: "Priya Iyer", email: "priya@kalasetu.com", role: "Support", img: "/avatar_female_1775553718955.png" },
-    { name: "Ananya Singh", email: "ananya@kalasetu.com", role: "Finance", img: "/avatar_female_1775553718955.png" }
-  ];
+import { useEffect, useState } from "react";
+import { Plus, KeyRound, ShieldAlert } from "lucide-react";
+import { adminApi, type Admin, type RolesMatrix, type AdminRole } from "../../../lib/adminApi";
+import { useAdmin } from "../../../components/admin/AdminAuth";
+import {
+  PageHeader,
+  Card,
+  Spinner,
+  ErrorBanner,
+  EmptyState,
+  StatusBadge,
+  formatDate,
+} from "../../../components/admin/ui";
+
+const ROLES: AdminRole[] = ["super", "support", "sales", "marketing", "operations"];
+
+function promptText(title: string): string | null {
+  const v = typeof window !== "undefined" ? window.prompt(title) : null;
+  return v && v.trim() ? v.trim() : null;
+}
+
+export default function RolesPage() {
+  const { admin: me, can } = useAdmin();
+  const [tick, setTick] = useState(0);
+  const [admins, setAdmins] = useState<Admin[]>([]);
+  const [matrix, setMatrix] = useState<RolesMatrix | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [showInvite, setShowInvite] = useState(false);
+  const [invite, setInvite] = useState({ name: "", email: "", role: "support" as AdminRole, password: "" });
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [a, m] = await Promise.all([adminApi.admins(), adminApi.roles()]);
+      setAdmins(a);
+      setMatrix(m);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load admins");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick]);
+
+  const act = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      setTick((t) => t + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Action failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const canManage = can("admins.manage");
 
   return (
     <>
-      <header className="admin-header">
-        <div className="admin-header-title">
-          <h1>User Roles & Permissions</h1>
-          <p>Manage team access levels and organizational security settings.</p>
-        </div>
-        <div className="admin-header-actions">
-          <button className="btn-primary"><Plus size={16} /> Invite New Team Member</button>
-        </div>
-      </header>
+      <PageHeader
+        title="Roles & Permissions"
+        subtitle="Team accounts, roles and the permission matrix."
+        actions={
+          canManage ? (
+            <button className="btn-primary" onClick={() => setShowInvite(true)}>
+              <Plus size={16} /> Invite admin
+            </button>
+          ) : null
+        }
+      />
 
-      <div style={{ padding: '0.5rem 1rem', border: '1px solid #EAEAEA', borderRadius: 8, display: 'inline-block', marginBottom: '1rem', background: 'white', fontSize: '0.9rem' }}>
-        <span style={{ color: 'var(--text-muted)' }}>FILTER:</span> All Roles ▽
-      </div>
+      {error ? <ErrorBanner message={error} onRetry={() => setTick((t) => t + 1)} /> : null}
+      {loading ? <Spinner /> : null}
 
-      <div className="admin-table-card" style={{ marginBottom: '3rem' }}>
+      <Card title="Team members">
+        {admins.length === 0 ? <EmptyState message="No admins." /> : null}
         <div className="table-responsive">
           <table>
             <thead>
@@ -33,50 +92,132 @@ export default function RolesPermissions() {
                 <th>Name</th>
                 <th>Email</th>
                 <th>Role</th>
-                <th>Permissions</th>
-                <th style={{ textAlign: 'right' }}>Action</th>
+                <th>Status</th>
+                <th>Last login</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {users.map((u, i) => (
-                <tr key={i}>
-                  <td>
-                    <div className="avatar-cell">
-                      <Image src={u.img} alt={u.name} width={32} height={32} className="small-avatar" />
-                      <span style={{ fontWeight: 600 }}>{u.name}</span>
-                    </div>
+              {admins.map((a) => (
+                <tr key={a.id}>
+                  <td style={{ fontWeight: 600, color: "var(--kk-maroon)" }}>
+                    {a.name}
+                    {me?.id === a.id ? <span style={{ color: "var(--kk-muted)", fontSize: "0.75rem" }}> (you)</span> : null}
                   </td>
-                  <td style={{ color: 'var(--text-muted)' }}>{u.email}</td>
+                  <td style={{ color: "var(--kk-muted)" }}>{a.email}</td>
                   <td>
-                    <select style={{ padding: '0.4rem', border: '1px solid #EAEAEA', borderRadius: 4, background: '#FAFAFA' }} defaultValue={u.role}>
-                      <option>{u.role}</option>
-                    </select>
+                    {canManage ? (
+                      <select
+                        value={a.role}
+                        disabled={busy || me?.id === a.id}
+                        onChange={(e) => act(() => adminApi.updateAdmin(a.id, { role: e.target.value as AdminRole }))}
+                        style={{ padding: "0.35rem", borderRadius: 8, border: "1px solid var(--kk-line)" }}
+                      >
+                        {ROLES.map((r) => (
+                          <option key={r} value={r}>{r}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span>{a.role}</span>
+                    )}
                   </td>
-                  <td>
-                    <div style={{ display: 'flex', gap: '0.25rem', color: '#FCD34D' }}>
-                      <LockKeyhole size={16} /> <ShieldAlert size={16} /> <Key size={16} />
-                    </div>
-                  </td>
-                  <td style={{ textAlign: 'right', fontSize: '0.8rem', fontWeight: 600 }}>
-                    <a href="#" style={{ color: 'var(--text-muted)', marginRight: '1rem' }}>EDIT</a>
-                    <a href="#" style={{ color: 'var(--text-muted)' }}>REVOKE</a>
+                  <td><StatusBadge status={a.status} /></td>
+                  <td style={{ color: "var(--kk-muted)" }}>{formatDate(a.lastLoginAt)}</td>
+                  <td style={{ textAlign: "right" }}>
+                    {canManage ? (
+                      <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                        {a.status === "active" ? (
+                          <button className="btn-decline" style={{ padding: "0.35rem 0.7rem", fontSize: "0.78rem" }} disabled={busy || me?.id === a.id} onClick={() => act(() => adminApi.updateAdmin(a.id, { status: "disabled" }))}>
+                            Disable
+                          </button>
+                        ) : (
+                          <button className="btn-approve" style={{ padding: "0.35rem 0.7rem", fontSize: "0.78rem" }} disabled={busy} onClick={() => act(() => adminApi.updateAdmin(a.id, { status: "active" }))}>
+                            Enable
+                          </button>
+                        )}
+                        <button className="btn-secondary" style={{ padding: "0.35rem 0.7rem", fontSize: "0.78rem" }} disabled={busy} onClick={() => {
+                          const p = promptText("New password for " + a.name);
+                          if (p) act(() => adminApi.resetAdminPassword(a.id, p));
+                        }}>
+                          <KeyRound size={13} /> Reset password
+                        </button>
+                      </div>
+                    ) : null}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
 
-      <div className="admin-stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))' }}>
-        <div className="stat-card" style={{ background: '#FAFAFA', flexDirection: 'column', gap: '1rem', alignItems: 'flex-start' }}>
-          <div style={{ color: 'var(--primary)' }}><LockKeyhole size={24} /></div>
-          <div>
-            <h4 style={{ marginBottom: '0.5rem' }}>Access Review</h4>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>Your next quarterly permissions review is scheduled for October 15th, 2026.</p>
+      <Card title="Permission matrix">
+        {matrix ? (
+          <div className="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Permission</th>
+                  {matrix.roles.map((r) => (
+                    <th key={r.role} style={{ textAlign: "center" }}>{r.role}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {matrix.allPermissions.map((perm) => (
+                  <tr key={perm}>
+                    <td style={{ fontWeight: 600, color: "var(--kk-maroon)" }}>{perm}</td>
+                    {matrix.roles.map((r) => (
+                      <td key={r.role} style={{ textAlign: "center" }}>
+                        {r.permissions.includes(perm) ? (
+                          <ShieldAlert size={16} color="var(--kk-forest)" />
+                        ) : (
+                          <span style={{ color: "var(--kk-line)" }}>—</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </Card>
+
+      {showInvite ? (
+        <div className="modal-backdrop" onClick={() => setShowInvite(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Invite an admin</h3>
+            <p className="modal-sub">The account is active immediately.</p>
+            <div className="field">
+              <label>Name</label>
+              <input value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} />
+            </div>
+            <div className="field">
+              <label>Email</label>
+              <input type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} />
+            </div>
+            <div className="field">
+              <label>Role</label>
+              <select value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value as AdminRole })}>
+                {ROLES.map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>Password</label>
+              <input type="password" value={invite.password} onChange={(e) => setInvite({ ...invite, password: e.target.value })} />
+            </div>
+            <div className="modal-actions">
+              <button className="btn-secondary" onClick={() => setShowInvite(false)}>Cancel</button>
+              <button className="btn-primary" disabled={busy || !invite.name.trim() || !invite.email.trim() || !invite.password} onClick={() => act(async () => { await adminApi.createAdmin(invite); setShowInvite(false); setInvite({ name: "", email: "", role: "support", password: "" }); })}>
+                Invite
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
     </>
   );
 }

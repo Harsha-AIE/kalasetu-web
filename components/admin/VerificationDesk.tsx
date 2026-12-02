@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   adminApi,
-  setAdminToken,
-  type CheckStatus,
+  resolveMediaUrl,
   type VerificationCheck,
   type VerificationDesk,
   type VerificationQueueItem,
 } from "../../lib/adminApi";
+import { useAdmin } from "./AdminAuth";
+import { Spinner, ErrorBanner, EmptyState, StatusBadge } from "./ui";
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "To do",
@@ -19,11 +20,11 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_COLOR: Record<string, string> = {
-  pending: "#8a6d3b",
-  uploaded: "#1f7a8c",
-  submitted: "#1f7a8c",
-  verified: "#2e7d32",
-  rejected: "#c0392b",
+  pending: "#6a5446",
+  uploaded: "#254b63",
+  submitted: "#254b63",
+  verified: "#154d35",
+  rejected: "#8a2412",
 };
 
 const CHECK_ORDER = ["id_proof", "bank", "art_sample", "address_proof", "video_call"];
@@ -34,31 +35,12 @@ function promptText(title: string, fallback = ""): string | null {
 }
 
 export default function VerificationDesk() {
-  const [token, setToken] = useState<string | null>(null);
-  const [adminName, setAdminName] = useState<string | null>(null);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const { admin } = useAdmin();
   const [queue, setQueue] = useState<VerificationQueueItem[]>([]);
   const [desk, setDesk] = useState<VerificationDesk | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const login = async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      const r = await adminApi.login(email.trim(), password);
-      setAdminToken(r.accessToken);
-      setToken(r.accessToken);
-      setAdminName(r.admin.name);
-      await loadQueue();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Login failed");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const loadQueue = async () => {
     setError(null);
@@ -72,6 +54,11 @@ export default function VerificationDesk() {
     }
   };
 
+  useEffect(() => {
+    loadQueue();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const openArtist = async (id: string) => {
     setError(null);
     setLoading(true);
@@ -81,15 +68,6 @@ export default function VerificationDesk() {
       setError(e instanceof Error ? e.message : "Could not open the artist");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const refreshDesk = async (artistId: string) => {
-    try {
-      setDesk(await adminApi.desk(artistId));
-      setQueue(await adminApi.queue());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Action failed");
     }
   };
 
@@ -107,98 +85,44 @@ export default function VerificationDesk() {
     }
   };
 
-  const logout = () => {
-    adminApi.logout();
-    setAdminToken(null);
-    setToken(null);
-    setAdminName(null);
-    setQueue([]);
-    setDesk(null);
-  };
-
-  if (!token) {
-    return (
-      <div style={{ maxWidth: 420, margin: "0 auto" }}>
-        <header className="admin-header">
-          <div className="admin-header-title">
-            <h1>Verification Desk</h1>
-            <p>Sign in with an admin account to review artist applications.</p>
-          </div>
-        </header>
-        <div style={{ display: "grid", gap: 12, background: "#fff", padding: 20, borderRadius: 12, border: "1px solid #eee" }}>
-          <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
-            Email
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              style={inputStyle}
-              placeholder="name@kalasetuco.com"
-            />
-          </label>
-          <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && login()}
-              style={inputStyle}
-              placeholder="••••••••"
-            />
-          </label>
-          {error ? <p style={{ color: "#c0392b", margin: 0 }}>{error}</p> : null}
-          <button className="btn-approve" onClick={login} disabled={loading || !email || !password}>
-            {loading ? "Signing in…" : "Sign in"}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <>
       <header className="admin-header">
         <div className="admin-header-title">
           <h1>Pending Artist Approvals ({queue.length})</h1>
           <p>
-            Signed in as {adminName} · Review documents, then verify or reject each section.
+            Signed in as {admin?.name} · Review each document, then verify or send a section back.
           </p>
         </div>
         <div className="admin-header-actions" style={{ gap: 8 }}>
           <button className="btn-secondary" onClick={loadQueue} disabled={loading}>
             Refresh
           </button>
-          <button className="btn-decline" onClick={logout}>
-            Log out
-          </button>
         </div>
       </header>
 
-      {error ? (
-        <p style={{ color: "#c0392b", margin: "0 0 1rem" }}>{error}</p>
-      ) : null}
+      {error ? <ErrorBanner message={error} onRetry={loadQueue} /> : null}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(240px, 300px) 1fr", gap: 16, alignItems: "start" }}>
         <div style={{ display: "grid", gap: 8 }}>
-          {queue.length === 0 && !loading ? (
-            <p style={{ color: "var(--text-muted)" }}>No artists are waiting for review.</p>
-          ) : null}
+          {loading ? <Spinner label="Loading queue…" /> : null}
+          {!loading && queue.length === 0 ? <EmptyState message="No artists are waiting for review." /> : null}
           {queue.map((a) => (
             <button
               key={a.artistId}
               onClick={() => openArtist(a.artistId)}
               style={{
                 textAlign: "left",
-                background: desk?.artist?.id === a.artistId || desk?.artist?.slug === a.artistId ? "#fdefe6" : "#fff",
-                border: "1px solid #eee",
-                borderRadius: 10,
+                background: desk?.artist?.id === a.artistId || desk?.artist?.slug === a.artistId ? "#fdf1e6" : "var(--kk-paper)",
+                border: "1px solid var(--kk-line)",
+                borderRadius: 12,
                 padding: 12,
                 cursor: "pointer",
+                fontFamily: "inherit",
               }}
             >
-              <div style={{ fontWeight: 700 }}>{a.name}</div>
-              <div style={{ color: "var(--text-muted)", fontSize: 13 }}>
+              <div style={{ fontWeight: 700, color: "var(--kk-maroon)" }}>{a.name}</div>
+              <div style={{ color: "var(--kk-muted)", fontSize: 13 }}>
                 {a.artForm || "Artist"} · {a.place || "—"}
               </div>
               <div style={{ fontSize: 12, color: STATUS_COLOR[a.status] ?? "#666", marginTop: 4 }}>
@@ -208,9 +132,9 @@ export default function VerificationDesk() {
           ))}
         </div>
 
-        <div style={{ background: "#fff", border: "1px solid #eee", borderRadius: 12, padding: 16 }}>
+        <div style={{ background: "var(--kk-paper)", border: "1px solid var(--kk-line)", borderRadius: 14, padding: 16 }}>
           {!desk ? (
-            <p style={{ color: "var(--text-muted)" }}>Select an artist to review their verification.</p>
+            <p style={{ color: "var(--kk-muted)" }}>Select an artist to review their verification.</p>
           ) : (
             <ArtistDesk desk={desk} busy={busy} onAction={(fn) => run(fn)} />
           )}
@@ -235,23 +159,23 @@ function ArtistDesk({
   return (
     <div style={{ display: "grid", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        {artist.avatarUrl ? <img src={artist.avatarUrl} alt={artist.name} style={{ width: 48, height: 48, borderRadius: 24, objectFit: "cover" }} /> : null}
+        {artist.avatarUrl ? (
+          <img src={resolveMediaUrl(artist.avatarUrl)} alt={artist.name} style={{ width: 48, height: 48, borderRadius: 24, objectFit: "cover" }} />
+        ) : null}
         <div style={{ flex: 1 }}>
-          <h2 style={{ margin: 0 }}>{artist.name}</h2>
-          <div style={{ color: "var(--text-muted)", fontSize: 13 }}>
+          <h2 style={{ margin: 0, color: "var(--kk-maroon)", fontFamily: "var(--kk-serif)" }}>{artist.name}</h2>
+          <div style={{ color: "var(--kk-muted)", fontSize: 13 }}>
             {[artist.artForm, artist.artFormStyle].filter(Boolean).join(", ") || "Artist"}
             {" · "}
             {desk.phoneMasked}
           </div>
         </div>
-        <span style={{ ...badgeStyle, background: "#eef2ff", color: "#3730a3" }}>
-          {verification.status}
-          {verification.underReview ? " · locked" : ""}
-        </span>
+        <StatusBadge status={verification.status} />
+        {verification.underReview ? <span style={{ fontSize: 12, color: "var(--kk-amber-ink)" }}>· locked</span> : null}
       </div>
 
-      {verification.rejectReason ? <p style={{ margin: 0, color: "#c0392b" }}>Rejected: {verification.rejectReason}</p> : null}
-      {verification.infoRequest ? <p style={{ margin: 0, color: "#8a6d3b" }}>Asked: {verification.infoRequest}</p> : null}
+      {verification.rejectReason ? <p style={{ margin: 0, color: "var(--kk-rose-ink)" }}>Rejected: {verification.rejectReason}</p> : null}
+      {verification.infoRequest ? <p style={{ margin: 0, color: "var(--kk-amber-ink)" }}>Asked: {verification.infoRequest}</p> : null}
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {verification.underReview ? (
@@ -263,11 +187,7 @@ function ArtistDesk({
             Start verifying (lock editing)
           </button>
         )}
-        <button
-          className="btn-approve"
-          disabled={busy || !desk.canApprove}
-          onClick={() => onAction(() => adminApi.approve(desk.artist.id!))}
-        >
+        <button className="btn-approve" disabled={busy || !desk.canApprove} onClick={() => onAction(() => adminApi.approve(desk.artist.id!))}>
           Approve artist
         </button>
         <button
@@ -332,10 +252,16 @@ function CheckRow({
   const slots = Array.isArray(check.details?.preferredSlots) ? (check.details.preferredSlots as string[]) : [];
 
   return (
-    <div style={{ border: "1px solid #eee", borderRadius: 10, padding: 12 }}>
+    <div style={{ border: "1px solid var(--kk-line)", borderRadius: 12, padding: 12, background: "#fff" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <strong style={{ flex: 1 }}>{check.label}</strong>
-        <span style={{ ...badgeStyle, background: STATUS_COLOR[check.status] ? `${STATUS_COLOR[check.status]}22` : "#eee", color: STATUS_COLOR[check.status] ?? "#666" }}>
+        <strong style={{ flex: 1, color: "var(--kk-ink)" }}>{check.label}</strong>
+        <span
+          style={{
+            ...badgeStyle,
+            background: STATUS_COLOR[check.status] ? `${STATUS_COLOR[check.status]}22` : "#eee",
+            color: STATUS_COLOR[check.status] ?? "#666",
+          }}
+        >
           {STATUS_LABEL[check.status] ?? check.status}
         </span>
       </div>
@@ -346,22 +272,22 @@ function CheckRow({
           Video call: {slots.map((s) => new Date(s).toLocaleString()).join(", ")}
         </div>
       ) : null}
-      {check.note ? <div style={{ fontSize: 13, marginTop: 4, color: "#8a6d3b" }}>Note: {check.note}</div> : null}
+      {check.note ? <div style={{ fontSize: 13, marginTop: 4, color: "var(--kk-amber-ink)" }}>Note: {check.note}</div> : null}
 
       {check.documents.length ? (
         <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
           {check.documents.map((d, i) => (
-            <a key={`${d.url}${i}`} href={d.url} target="_blank" rel="noreferrer">
+            <a key={`${d.url}${i}`} href={resolveMediaUrl(d.url)} target="_blank" rel="noreferrer">
               <img
-                src={d.url}
+                src={resolveMediaUrl(d.url)}
                 alt={d.name || check.label}
-                style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 8, border: "1px solid #eee" }}
+                style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 8, border: "1px solid var(--kk-line)" }}
               />
             </a>
           ))}
         </div>
       ) : (
-        <div style={{ fontSize: 13, marginTop: 6, color: "var(--text-muted)" }}>No document uploaded.</div>
+        <div style={{ fontSize: 13, marginTop: 6, color: "var(--kk-muted)" }}>No document uploaded.</div>
       )}
 
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -384,13 +310,6 @@ function CheckRow({
     </div>
   );
 }
-
-const inputStyle: CSSProperties = {
-  padding: "10px 12px",
-  border: "1px solid #ddd",
-  borderRadius: 8,
-  fontSize: 15,
-};
 
 const badgeStyle: CSSProperties = {
   padding: "3px 10px",

@@ -2,10 +2,11 @@
 // (backend/app/api/v1/admin/*) and docs/API_CONTRACT.md. Money is integer rupees,
 // dates are ISO 8601 UTC strings. Point it at the backend with NEXT_PUBLIC_API_URL.
 
-const BASE = `${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '')}/api/v1`;
+const API_ORIGIN = "https://kalasetu-mobile-backend-uvcx.vercel.app";
+const BASE = `${(process.env.NEXT_PUBLIC_API_URL || API_ORIGIN).replace(/\/+$/, '')}/api/v1`;
 
 // Origin of the API (without /api/v1), used to resolve backend-relative media URLs.
-const ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+const ORIGIN = (process.env.NEXT_PUBLIC_API_URL || API_ORIGIN).replace(/\/+$/, "");
 
 /**
  * Resolve a backend media URL against the configured API origin so it works on

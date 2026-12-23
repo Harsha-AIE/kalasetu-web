@@ -1,6 +1,7 @@
 import Navbar from "../../../components/Navbar";
 import Footer from "../../../components/Footer";
 import { Star, MapPin, Award, Calendar, BookOpen } from "lucide-react";
+import { resolveMediaUrl } from "../../../lib/adminApi";
 
 interface ArtistPassport {
   id: string;
@@ -37,7 +38,7 @@ interface ArtistPublicProfile {
 export default async function ArtistDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const base = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+  const base = (process.env.NEXT_PUBLIC_API_URL || "https://kalasetu-mobile-backend-uvcx.vercel.app").replace(/\/+$/, "");
   let profile: ArtistPublicProfile | null = null;
   try {
     const res = await fetch(`${base}/api/v1/public/artists/${encodeURIComponent(id)}`);
@@ -76,7 +77,7 @@ export default async function ArtistDetailPage({ params }: { params: Promise<{ i
         <div className="responsive-grid two-column">
           <div className="sticky-sidebar">
             <div className="hero-image-tall">
-              {cover ? <img src={cover} alt={artist.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+              {cover ? <img src={resolveMediaUrl(cover)} alt={artist.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : null}
             </div>
           </div>
 
@@ -136,7 +137,7 @@ export default async function ArtistDetailPage({ params }: { params: Promise<{ i
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: "1rem" }}>
                   {works.map((w) => (
                     <div key={w.id} style={{ border: "1px solid #EAEAEA", borderRadius: "12px", overflow: "hidden", background: "white" }}>
-                      {w.imageUrl ? <img src={w.imageUrl} alt={w.title} style={{ width: "100%", height: 160, objectFit: "cover" }} /> : null}
+                      {w.imageUrl ? <img src={resolveMediaUrl(w.imageUrl)} alt={w.title} style={{ width: "100%", height: 160, objectFit: "cover" }} /> : null}
                       <div style={{ padding: "0.75rem" }}>
                         <div style={{ fontWeight: 600, fontSize: "0.95rem" }}>{w.title}</div>
                         {w.pricing?.buyerPrice ? <div style={{ fontSize: "0.85rem", color: "var(--primary-hover)", fontWeight: 700 }}>₹{w.pricing.buyerPrice.toLocaleString("en-IN")}</div> : null}

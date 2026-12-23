@@ -3,10 +3,15 @@
 // dates are ISO 8601 UTC strings. Point it at the backend with NEXT_PUBLIC_API_URL.
 
 const API_ORIGIN = "https://kalasetu-mobile-backend-uvcx.vercel.app";
-const BASE = `${(process.env.NEXT_PUBLIC_API_URL || API_ORIGIN).replace(/\/+$/, '')}/api/v1`;
+// Normalize whitespace as well as trailing slashes. Vercel environment values
+// copied from terminals can accidentally contain a trailing newline.
+const CONFIGURED_API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || API_ORIGIN)
+  .trim()
+  .replace(/\/+$/, "");
+const BASE = `${CONFIGURED_API_ORIGIN}/api/v1`;
 
 // Origin of the API (without /api/v1), used to resolve backend-relative media URLs.
-const ORIGIN = (process.env.NEXT_PUBLIC_API_URL || API_ORIGIN).replace(/\/+$/, "");
+const ORIGIN = CONFIGURED_API_ORIGIN;
 
 /**
  * Resolve a backend media URL against the configured API origin so it works on
